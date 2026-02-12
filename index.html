@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Wawes19 Rate</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      overflow-x: hidden;
+      background-color: #0f172a; /* Slate 900 fallback */
+      font-family: 'Nunito', sans-serif;
+    }
+    
+    /* Custom Scrollbar (Dark Neu) */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 99px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* --- LIQUID GLASS EFFECT (Enhanced) --- */
+    .liquid-card {
+      /* Ultra-low opacity base for transparency */
+      background: rgba(255, 255, 255, 0.03); 
+      /* High blur and saturation for the "frozen glass" look */
+      backdrop-filter: blur(50px) saturate(150%);
+      -webkit-backdrop-filter: blur(50px) saturate(150%);
+      
+      /* Subtle border */
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      
+      box-shadow: 
+        0 8px 32px 0 rgba(0, 0, 0, 0.3),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.05); /* Inner rim */
+        
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s ease, transform 0.3s ease;
+    }
+
+    /* Moving Spotlight/Reflection */
+    .liquid-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      /* sharper, brighter gradient following mouse */
+      background: radial-gradient(
+        600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), 
+        rgba(255, 255, 255, 0.15), 
+        transparent 40%
+      );
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      will-change: opacity;
+    }
+
+    /* Glossy Sheen Top (Highlight) */
+    .liquid-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      z-index: 1;
+      opacity: 0.6;
+    }
+
+    .liquid-card:hover::before {
+      opacity: 1;
+    }
+
+    .liquid-card:hover {
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Ensure content sits above the reflection */
+    .liquid-content {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* --- ANIMATIONS --- */
+    @keyframes shine {
+      0% { transform: translateX(-200%) skewX(-20deg); }
+      30% { transform: translateX(200%) skewX(-20deg); }
+      100% { transform: translateX(200%) skewX(-20deg); }
+    }
+    .animate-shine {
+      animation: shine 3s ease-in-out infinite;
+    }
+    
+    @keyframes gradient-move {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+    .animate-gradient {
+        background-size: 200% 200%;
+        animation: gradient-move 3s ease infinite;
+    }
+
+    /* Entry Animations */
+    .animate-in {
+      animation-name: enter;
+      animation-duration: 0.5s;
+      animation-fill-mode: both;
+      --tw-enter-opacity: 1;
+      --tw-enter-scale: 1;
+      --tw-enter-rotate: 0;
+      --tw-enter-translate-x: 0;
+      --tw-enter-translate-y: 0;
+    }
+    .fade-in { --tw-enter-opacity: 0; }
+    .slide-in-from-bottom-2 { --tw-enter-translate-y: 0.5rem; }
+    .slide-in-from-bottom-5 { --tw-enter-translate-y: 1.25rem; }
+    .slide-in-from-right-10 { --tw-enter-translate-x: 2.5rem; }
+    .zoom-in-95 { --tw-enter-scale: 0.95; }
+    
+    .duration-300 { animation-duration: 300ms; }
+    .duration-500 { animation-duration: 500ms; }
+    .duration-700 { animation-duration: 700ms; }
+    .fill-mode-backwards { animation-fill-mode: backwards; }
+
+    @keyframes enter {
+      from {
+        opacity: var(--tw-enter-opacity, 1);
+        transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0) scale3d(var(--tw-enter-scale, 1), var(--tw-enter-scale, 1), 1) rotate(var(--tw-enter-rotate, 0));
+      }
+    }
+
+    /* --- DARK NEUMORPHIC RANGE INPUT --- */
+    input[type=range] {
+      -webkit-appearance: none; 
+      width: 100%; 
+      background: transparent; 
+      cursor: pointer;
+    }
+    
+    input[type=range]:focus {
+      outline: none;
+    }
+
+    /* Track */
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 16px;
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.6); /* Darker inner track */
+      border-radius: 999px;
+      box-shadow: inset 2px 2px 5px rgba(0,0,0,0.6), inset -1px -1px 2px rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    /* Thumb */
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 24px;
+      width: 24px;
+      border-radius: 50%;
+      background: #1e293b; /* Slate 800 */
+      margin-top: -5px; /* Vertically center */
+      box-shadow: 4px 4px 8px rgba(0,0,0,0.5), -1px -1px 2px rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.1);
+      transition: all 0.2s ease;
+    }
+
+    input[type=range]::-webkit-slider-thumb:hover {
+      background: #334155;
+      transform: scale(1.1);
+    }
+    
+    input[type=range]:active::-webkit-slider-thumb {
+      background: #3b82f6; /* Blue active state */
+      box-shadow: 0 0 15px rgba(59, 130, 246, 0.6);
+    }
+
+    /* Firefox styles */
+    input[type=range]::-moz-range-track {
+      width: 100%;
+      height: 16px;
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 999px;
+      box-shadow: inset 2px 2px 5px rgba(0,0,0,0.6), inset -1px -1px 2px rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    input[type=range]::-moz-range-thumb {
+      height: 24px;
+      width: 24px;
+      border: none;
+      border-radius: 50%;
+      background: #1e293b;
+      box-shadow: 4px 4px 8px rgba(0,0,0,0.5), -1px -1px 2px rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.1);
+      transition: all 0.2s ease;
+    }
+  </style>
+<script type="importmap">
+{
+  "imports": {
+    "rxjs": "https://esm.sh/rxjs@^7.8.2?conditions=es2015",
+    "rxjs/operators": "https://esm.sh/rxjs@^7.8.2/operators?conditions=es2015",
+    "rxjs/ajax": "https://esm.sh/rxjs@^7.8.2/ajax?conditions=es2015",
+    "rxjs/webSocket": "https://esm.sh/rxjs@^7.8.2/webSocket?conditions=es2015",
+    "rxjs/testing": "https://esm.sh/rxjs@^7.8.2/testing?conditions=es2015",
+    "rxjs/fetch": "https://esm.sh/rxjs@^7.8.2/fetch?conditions=es2015",
+    "@angular/compiler": "https://esm.sh/@angular/compiler@^21.1.4?external=rxjs",
+    "@angular/platform-browser": "https://esm.sh/@angular/platform-browser@^21.1.4?external=rxjs",
+    "@angular/core": "https://esm.sh/@angular/core@^21.1.4?external=rxjs",
+    "@angular/common": "https://esm.sh/@angular/common@^21.1.4?external=rxjs"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

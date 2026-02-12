@@ -1,0 +1,458 @@
+<!-- BACKGROUND -->
+<div class="fixed inset-0 z-0 transition-all duration-1000 bg-cover bg-center"
+     [class]="!dataService.backgroundUrl() ? dataService.getSeasonBackgroundClass() : ''"
+     [style.backgroundImage]="dataService.backgroundUrl() ? 'url(' + dataService.backgroundUrl() + ')' : ''">
+     
+     <!-- Darken Overlay -->
+     <div class="absolute inset-0 bg-black/40 backdrop-blur-[0px]"></div>
+     
+     <!-- Noise Texture -->
+     @if (!dataService.backgroundUrl()) {
+        <div class="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 mix-blend-overlay"></div>
+     }
+</div>
+
+<app-weather-overlay [weather]="dataService.weather()" [mode]="dataService.interactionMode()"></app-weather-overlay>
+
+<!-- MAIN APP -->
+<div class="relative z-10 min-h-screen flex items-center justify-center p-4 md:p-8 text-white font-['Nunito'] flex-col select-none">
+  
+  <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-12">
+    
+    <!-- LEFT: DASHBOARD (LIQUID GLASS) -->
+    <div class="lg:col-span-8 rounded-[2.5rem] p-8 md:p-10 liquid-card animate-in fade-in zoom-in-95 duration-500">
+      
+      <!-- Content wrapper for z-index above reflection -->
+      <div class="liquid-content">
+        
+        <!-- HEADER -->
+        <div class="flex justify-between items-start mb-10">
+            <div>
+            <h1 class="text-4xl md:text-5xl font-black uppercase tracking-tight leading-none mb-4 drop-shadow-xl text-transparent bg-clip-text bg-gradient-to-r from-white via-blue-100 to-white">
+                ОЦЕНКА ОТ <br> 
+                <span class="text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.5)]">
+                    WAWES19
+                </span>
+            </h1>
+            
+            <!-- MODE TOGGLE (Glass Pill) -->
+            <div class="inline-flex p-1 rounded-2xl bg-black/10 border border-white/10 backdrop-blur-md">
+                <button (click)="setMode('track')" 
+                        class="px-6 py-2 rounded-xl font-bold uppercase text-xs tracking-widest transition-all duration-300 relative overflow-hidden"
+                        [class]="mode() === 'track' ? 'text-white shadow-[0_0_15px_rgba(255,255,255,0.3)] bg-white/20' : 'text-white/40 hover:text-white'">
+                    ТРЕК
+                </button>
+                <button (click)="setMode('beat')" 
+                        class="px-6 py-2 rounded-xl font-bold uppercase text-xs tracking-widest transition-all duration-300"
+                        [class]="mode() === 'beat' ? 'text-white shadow-[0_0_15px_rgba(255,255,255,0.3)] bg-white/20' : 'text-white/40 hover:text-white'">
+                    БИТ
+                </button>
+            </div>
+            </div>
+
+            <!-- SETTINGS BTN -->
+            <button (click)="isSettingsOpen.set(true); $event.stopPropagation()" 
+                    class="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/20 text-white shadow-lg backdrop-blur-md flex items-center justify-center transition-all hover:scale-110 active:scale-95 group">
+            <i class="fa-solid fa-gear text-xl group-hover:rotate-90 transition-transform duration-500"></i>
+            </button>
+        </div>
+
+        <!-- SLIDERS GRID -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8 mb-10">
+            @for (c of currentCriteria(); track c.key) {
+            <div class="group relative">
+                <div class="flex justify-between items-center mb-3 px-1">
+                    <span class="font-bold text-white/70 text-sm tracking-widest uppercase group-hover:text-white transition-colors">{{ c.label }}</span>
+                    <span class="font-black text-xl drop-shadow-md" [class]="dataService.getAccentColorClass()">{{ criteriaValues()[c.key] }}</span>
+                </div>
+                <input type="range" min="0" max="13" step="1"
+                        [value]="criteriaValues()[c.key]"
+                        (input)="updateScore(c.key, $event)"
+                        class="opacity-80 hover:opacity-100 transition-opacity">
+            </div>
+            }
+        </div>
+
+        <!-- INPUTS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-10">
+            <div class="relative group">
+                <input type="text" [value]="artist()" (input)="updateArtist($event)" placeholder="Исполнитель"
+                    class="w-full bg-white/5 text-white font-bold text-lg px-6 py-5 rounded-2xl border border-white/10 shadow-inner outline-none focus:bg-white/10 focus:border-white/30 transition-all placeholder-white/20">
+                <div class="absolute bottom-0 left-6 h-[2px] w-0 bg-white group-focus-within:w-[calc(100%-3rem)] transition-all duration-500"></div>
+            </div>
+            <div class="relative group">
+                <input type="text" [value]="title()" (input)="updateTitle($event)" placeholder="Название трека"
+                    class="w-full bg-white/5 text-white font-bold text-lg px-6 py-5 rounded-2xl border border-white/10 shadow-inner outline-none focus:bg-white/10 focus:border-white/30 transition-all placeholder-white/20">
+                <div class="absolute bottom-0 left-6 h-[2px] w-0 bg-white group-focus-within:w-[calc(100%-3rem)] transition-all duration-500"></div>
+            </div>
+        </div>
+
+        <!-- BUTTONS -->
+        <div class="flex gap-5">
+            <button (click)="addToTop(); $event.stopPropagation()"
+                    [disabled]="totalScore() === 0"
+                    class="group relative flex-1 py-6 rounded-2xl font-black uppercase tracking-[0.2em] text-xl transition-all duration-300 overflow-hidden disabled:opacity-50 disabled:cursor-not-allowed border border-white/20 shadow-[0_0_20px_rgba(0,0,0,0.5)] hover:shadow-[0_0_50px_rgba(37,99,235,0.6)] active:scale-[0.98]"
+                    [class]="totalScore() > 0 ? 'text-white' : 'bg-white/5 text-white/20'">
+                
+                @if(totalScore() > 0) {
+                    <!-- Animated Gradient BG -->
+                    <div class="absolute inset-0 bg-gradient-to-r from-blue-600 via-purple-600 to-blue-600 animate-gradient opacity-90 group-hover:opacity-100 transition-opacity"></div>
+                    
+                    <!-- Shine Effect (Removed Skew) -->
+                    <div class="absolute inset-0 w-1/2 h-full bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shine blur-sm"></div>
+                    
+                    <!-- Glass Gloss Top -->
+                    <div class="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent opacity-50"></div>
+                }
+
+                <!-- Text Content -->
+                <span class="relative z-10 flex items-center justify-center gap-4 drop-shadow-md group-hover:scale-105 transition-transform duration-300">
+                <i class="fa-solid fa-rocket text-2xl group-hover:rotate-12 transition-transform duration-300 drop-shadow-[0_0_10px_rgba(255,255,255,0.8)]"></i>
+                <span class="bg-clip-text text-transparent bg-gradient-to-b from-white to-white/80 drop-shadow-sm">ОПУБЛИКОВАТЬ</span>
+                </span>
+            </button>
+
+            <button (click)="reset(); $event.stopPropagation()"
+                    class="w-24 rounded-2xl bg-white/5 border border-white/10 text-white/50 hover:text-white hover:bg-white/10 shadow-lg active:scale-90 transition-all flex items-center justify-center text-2xl group">
+                <i class="fa-solid fa-rotate-right group-hover:rotate-180 transition-transform duration-700"></i>
+            </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT: STATS (Floating LIQUID GLASS) -->
+    <div class="lg:col-span-4 space-y-8 animate-in fade-in slide-in-from-right-10 duration-700">
+       
+       <!-- TOTAL SCORE CARD -->
+       <div class="rounded-[3rem] p-8 text-center liquid-card group">
+          <div class="liquid-content flex flex-col items-center">
+             <!-- AVATAR -->
+             @if (dataService.avatarUrl()) {
+                <div class="w-28 h-28 mb-6 rounded-full border-4 border-white/10 shadow-2xl overflow-hidden relative group-hover:scale-105 transition-transform duration-500">
+                    <img [src]="dataService.avatarUrl()" class="w-full h-full object-cover">
+                    <!-- Shine -->
+                    <div class="absolute inset-0 bg-gradient-to-tr from-transparent via-white/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                </div>
+             }
+
+             <div class="text-[7rem] md:text-[8rem] font-black leading-none drop-shadow-[0_0_25px_rgba(255,255,255,0.4)]" [class]="dataService.getAccentColorClass()">
+                {{ totalScore() | number:'1.0-0' }}
+             </div>
+             
+             <div class="mt-6 flex justify-center">
+                <!-- ICON CONTAINER -->
+                <div class="w-24 h-24 rounded-3xl bg-black/30 border border-white/10 backdrop-blur-md shadow-[inset_0_0_20px_rgba(0,0,0,0.5)] flex items-center justify-center text-5xl animate-bounce transition-colors duration-500"
+                     [class]="getScoreIconColor()">
+                  <i [class]="getScoreIcon()"></i>
+                </div>
+             </div>
+
+             <div class="mt-8 flex flex-col gap-1">
+                <span class="text-xs font-bold uppercase tracking-[0.3em] text-white/40">Качество</span>
+                <span class="text-2xl font-black text-white/90">{{ percentage() | number:'1.0-0' }}%</span>
+             </div>
+          </div>
+       </div>
+
+       <!-- LEADERBOARD GLASS -->
+       <div class="rounded-[2rem] p-6 liquid-card">
+          <div class="liquid-content">
+            <!-- Tabs -->
+            <div class="flex gap-2 mb-4 p-1 bg-black/20 rounded-xl border border-white/5">
+                <button (click)="activeTab.set('session'); $event.stopPropagation()" 
+                        class="flex-1 py-3 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all"
+                        [class]="activeTab() === 'session' ? 'bg-white/10 text-white shadow-[0_0_10px_rgba(255,255,255,0.2)]' : 'text-white/30 hover:text-white'">
+                Сессия
+                </button>
+                <button (click)="activeTab.set('global'); $event.stopPropagation()" 
+                        class="flex-1 py-3 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all"
+                        [class]="activeTab() === 'global' ? 'bg-white/10 text-white shadow-[0_0_10px_rgba(255,255,255,0.2)]' : 'text-white/30 hover:text-white'">
+                Глобал
+                </button>
+            </div>
+            
+            <div class="space-y-3 max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
+                
+                @if (groupedList().length === 0) {
+                <div class="text-white/20 font-bold text-center text-sm py-8 uppercase tracking-widest">Список пуст</div>
+                }
+
+                @for (group of groupedList(); track group.artist; let i = $index) {
+                    <!-- ARTIST FOLDER ITEM -->
+                    <div (click)="openArtistProfile(group.artist)"
+                        class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all duration-300 hover:scale-[1.02] active:scale-95 group cursor-pointer relative overflow-hidden animate-in fade-in slide-in-from-bottom-2 fill-mode-backwards"
+                        [style.animation-delay]="i * 75 + 'ms'">
+                    
+                    <!-- Hover Shine for List Item -->
+                    <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:animate-[shine_1s_ease-in-out]"></div>
+
+                    <div class="flex items-center gap-4 overflow-hidden relative z-10">
+                        <span class="text-white/30 font-black text-lg w-6 group-hover:text-blue-400 transition-colors">{{ i + 1 }}</span>
+                        
+                        <!-- Folder Icon for Multiple Tracks -->
+                        @if (group.count > 1) {
+                            <div class="relative w-8 h-8 flex-shrink-0">
+                                <!-- Stack Effect -->
+                                <div class="absolute top-0 right-0 w-full h-full bg-blue-500/20 rounded-lg transform translate-x-1 -translate-y-1"></div>
+                                <div class="absolute inset-0 bg-black/40 border border-white/10 rounded-lg flex items-center justify-center">
+                                    <i class="fa-solid fa-layer-group text-blue-300 text-xs"></i>
+                                </div>
+                                <div class="absolute -top-1 -right-1 bg-red-500 text-white text-[8px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-black">
+                                    {{ group.count }}
+                                </div>
+                            </div>
+                        }
+
+                        <div class="truncate">
+                            <div class="font-bold text-white/90 truncate text-sm shadow-black drop-shadow-sm">{{ group.artist }}</div>
+                            <div class="text-[10px] uppercase text-white/50 font-bold tracking-wider truncate group-hover:text-white/80 transition-colors">
+                                @if (group.count > 1) {
+                                    {{ group.count }} треков
+                                } @else {
+                                    {{ group.lastTrack }}
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-3 relative z-10">
+                        <i [class]="group.icon + ' text-sm transition-transform group-hover:rotate-12'" class="text-white/60"></i>
+                        <span class="font-black text-blue-300 text-lg">{{ group.bestScore }}</span>
+                    </div>
+                    </div>
+                }
+            </div>
+          </div>
+       </div>
+    </div>
+  </div>
+
+  <!-- SIGNATURE -->
+  <div class="fixed bottom-4 right-4 z-40 text-[10px] text-white/10 hover:text-white/50 transition-colors font-mono pointer-events-auto select-all cursor-text">
+     δ0ηατ3ρbI δ0Λбα3бbI‚ π0δπиcbIβαйτ3cb ηα м0й τΓκ - https://t.me/SAWSL574
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  @if (isSettingsOpen()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4" (click)="$event.stopPropagation()">
+       <!-- Backdrop -->
+       <div class="absolute inset-0 bg-black/60 backdrop-blur-xl transition-opacity animate-in fade-in duration-300" (click)="isSettingsOpen.set(false)"></div>
+       
+       <!-- Modal now fully glassy -->
+       <div class="w-full max-w-lg rounded-[2.5rem] p-8 relative z-10 border border-white/20 shadow-[0_0_50px_rgba(0,0,0,0.5)] animate-in zoom-in-95 duration-300 bg-slate-900/60 backdrop-blur-xl max-h-[90vh] overflow-y-auto custom-scrollbar">
+          
+          <div class="flex justify-between items-center mb-8 border-b border-white/10 pb-4">
+             <h2 class="text-2xl font-black uppercase tracking-wider text-white">НАСТРОЙКИ</h2>
+             <button (click)="isSettingsOpen.set(false)" class="w-10 h-10 rounded-full bg-white/5 text-white/50 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-xmark"></i>
+             </button>
+          </div>
+
+          <div class="space-y-10">
+             
+             <!-- AVATAR & BG -->
+             <div>
+                <h3 class="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 mb-4 ml-1">Персонализация</h3>
+                <div class="space-y-4">
+                   <div class="bg-black/30 p-5 rounded-2xl border border-white/5 hover:border-white/20 transition-colors">
+                      <label class="block text-xs font-bold uppercase text-gray-400 mb-3">Аватар</label>
+                      <input type="file" (change)="onFileSelected($event, 'avatar')" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-black file:uppercase file:bg-blue-600 file:text-white hover:file:bg-blue-500 transition-all cursor-pointer">
+                      @if (dataService.avatarUrl()) {
+                        <button (click)="dataService.avatarUrl.set(null)" class="text-xs text-red-400 mt-3 font-bold uppercase tracking-wide hover:text-red-300">Удалить</button>
+                      }
+                   </div>
+                   
+                   <div class="bg-black/30 p-5 rounded-2xl border border-white/5 hover:border-white/20 transition-colors">
+                      <label class="block text-xs font-bold uppercase text-gray-400 mb-3">Фон сайта</label>
+                      <input type="file" (change)="onFileSelected($event, 'background')" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-black file:uppercase file:bg-blue-600 file:text-white hover:file:bg-blue-500 transition-all cursor-pointer">
+                      @if (dataService.backgroundUrl()) {
+                        <button (click)="dataService.backgroundUrl.set(null)" class="text-xs text-red-400 mt-3 font-bold uppercase tracking-wide hover:text-red-300">Сбросить</button>
+                      }
+                   </div>
+                </div>
+             </div>
+
+             <!-- INTERACTION MODE (NEW) -->
+             <div>
+                <h3 class="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 mb-4 ml-1">Физика</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <button (click)="dataService.interactionMode.set('wind')"
+                            class="py-4 rounded-xl font-bold uppercase text-xs tracking-wider transition-all border"
+                            [class]="dataService.interactionMode() === 'wind' 
+                                ? 'bg-blue-600 border-blue-400 text-white shadow-[0_0_20px_rgba(37,99,235,0.5)]' 
+                                : 'bg-black/40 border-white/5 text-gray-400 hover:border-white/20 hover:text-white'">
+                        <i class="fa-solid fa-wind mr-2"></i> Ветер
+                    </button>
+                    <button (click)="dataService.interactionMode.set('mouse')"
+                            class="py-4 rounded-xl font-bold uppercase text-xs tracking-wider transition-all border"
+                            [class]="dataService.interactionMode() === 'mouse' 
+                                ? 'bg-purple-600 border-purple-400 text-white shadow-[0_0_20px_rgba(147,51,234,0.5)]' 
+                                : 'bg-black/40 border-white/5 text-gray-400 hover:border-white/20 hover:text-white'">
+                        <i class="fa-solid fa-arrow-pointer mr-2"></i> Курсор
+                    </button>
+                </div>
+             </div>
+            
+            <!-- AUTO MODE -->
+             <div>
+                <h3 class="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 mb-4 ml-1">Авто-режим</h3>
+                <button (click)="toggleAutoWeather()"
+                        class="w-full py-4 rounded-xl font-bold uppercase text-xs tracking-wider transition-all border flex items-center justify-between px-6"
+                        [class]="dataService.autoWeather()
+                            ? 'bg-blue-600/20 border-blue-400 text-white shadow-[0_0_20px_rgba(37,99,235,0.3)]' 
+                            : 'bg-black/40 border-white/5 text-gray-400 hover:border-white/20 hover:text-white'">
+                    <span>Синхронизация со временем</span>
+                    <div class="w-10 h-5 rounded-full relative transition-colors" [class]="dataService.autoWeather() ? 'bg-blue-500' : 'bg-gray-600'">
+                        <div class="absolute top-1 w-3 h-3 rounded-full bg-white transition-all shadow-sm" [class]="dataService.autoWeather() ? 'left-6' : 'left-1'"></div>
+                    </div>
+                </button>
+             </div>
+
+             <!-- SEASON -->
+             <div>
+                <h3 class="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 mb-4 ml-1">Сезон</h3>
+                <div class="grid grid-cols-2 gap-4">
+                   @for (s of seasons; track s) {
+                      <button (click)="dataService.season.set(s)"
+                              class="py-4 rounded-xl font-bold uppercase text-xs tracking-wider transition-all border relative overflow-hidden group"
+                              [class]="dataService.season() === s 
+                                ? 'bg-blue-600 border-blue-400 text-white shadow-[0_0_20px_rgba(37,99,235,0.5)]' 
+                                : 'bg-black/40 border-white/5 text-gray-400 hover:border-white/20 hover:text-white'">
+                         <span class="relative z-10">{{ getSeasonName(s) }}</span>
+                         @if (dataService.season() === s) {
+                            <div class="absolute inset-0 bg-white/20 blur-sm"></div>
+                         }
+                      </button>
+                   }
+                </div>
+             </div>
+
+             <!-- WEATHER -->
+             <div>
+                <h3 class="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 mb-4 ml-1">Погода</h3>
+                <div class="grid grid-cols-3 gap-3">
+                   @for (w of weathers; track w) {
+                      @if ((w !== 'snow' || dataService.season() === 'winter') && (w !== 'leaves' || dataService.season() === 'autumn')) {
+                        <button (click)="dataService.weather.set(w)"
+                                class="py-3 rounded-xl font-bold uppercase text-[10px] tracking-wider transition-all border"
+                                [class]="dataService.weather() === w 
+                                  ? 'bg-blue-600 border-blue-400 text-white shadow-[0_0_20px_rgba(37,99,235,0.5)]' 
+                                  : 'bg-black/40 border-white/5 text-gray-400 hover:border-white/20 hover:text-white'">
+                           <i [class]="getWeatherIcon(w)" class="mb-2 block text-sm"></i> {{ getWeatherName(w) }}
+                        </button>
+                      }
+                   }
+                </div>
+             </div>
+
+             <!-- DATA (NEW) -->
+             <div>
+                <h3 class="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 mb-4 ml-1">Данные</h3>
+                <div class="bg-black/30 p-5 rounded-2xl border border-white/5 hover:border-white/20 transition-colors flex items-center justify-between">
+                    <div>
+                        <div class="text-sm font-bold text-gray-200">Сессия</div>
+                        <div class="text-[10px] text-gray-500 uppercase font-bold tracking-wider mt-1">
+                            Треков: {{ dataService.sessionTop().length }}
+                        </div>
+                    </div>
+                    <button (click)="dataService.clearSession()" 
+                            class="px-4 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white transition-all text-xs font-black uppercase tracking-wider shadow-[0_0_10px_rgba(239,68,68,0.2)] hover:shadow-[0_0_20px_rgba(239,68,68,0.6)]">
+                        Сбросить
+                    </button>
+                </div>
+             </div>
+          </div>
+
+       </div>
+    </div>
+  }
+
+  <!-- ARTIST DOSSIER MODAL (FOLDER) -->
+  @if (selectedArtist()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4" (click)="$event.stopPropagation()">
+       <!-- Backdrop -->
+       <div class="absolute inset-0 bg-black/80 backdrop-blur-2xl transition-opacity animate-in fade-in duration-300" (click)="closeArtistProfile()"></div>
+       
+       <!-- Modal Content -->
+       <div class="w-full max-w-2xl rounded-[2.5rem] bg-slate-900/60 backdrop-blur-xl border border-white/10 shadow-2xl relative z-10 overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 slide-in-from-bottom-5 duration-300">
+          
+          <!-- Header (Cover Art Style) -->
+          <div class="relative h-48 bg-gradient-to-r from-blue-900 to-slate-900 p-8 flex items-end">
+             <div class="absolute inset-0 opacity-30 bg-[url('https://grainy-gradients.vercel.app/noise.svg')]"></div>
+             <!-- Decorative Circles -->
+             <div class="absolute -top-20 -right-20 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl"></div>
+             
+             <div class="relative z-10 w-full flex justify-between items-end">
+                 <div>
+                    <div class="text-[10px] font-black uppercase tracking-widest text-blue-300 mb-1">Досье Артиста</div>
+                    <h2 class="text-4xl md:text-5xl font-black text-white drop-shadow-lg tracking-tight">{{ selectedArtist() }}</h2>
+                    <div class="text-white/50 text-xs font-bold uppercase tracking-wider mt-2">
+                        {{ activeTab() === 'session' ? 'История текущей сессии' : 'Глобальная история' }}
+                    </div>
+                 </div>
+                 
+                 <div class="flex flex-col items-end">
+                     <div class="text-3xl font-black text-white">{{ selectedArtistStats().avg | number:'1.0-1' }}</div>
+                     <div class="text-[10px] font-bold uppercase text-white/40">Средний балл</div>
+                 </div>
+             </div>
+
+             <button (click)="closeArtistProfile()" class="absolute top-6 right-6 w-10 h-10 rounded-full bg-black/20 text-white/50 hover:bg-white/10 hover:text-white flex items-center justify-center transition-all">
+                <i class="fa-solid fa-xmark"></i>
+             </button>
+          </div>
+
+          <!-- Stats Grid -->
+          <div class="grid grid-cols-3 border-b border-white/5 divide-x divide-white/5 bg-black/20">
+             <div class="p-4 text-center">
+                 <div class="text-2xl font-black text-white">{{ selectedArtistStats().count }}</div>
+                 <div class="text-[9px] uppercase font-bold text-white/30 tracking-wider">Треков</div>
+             </div>
+             <div class="p-4 text-center">
+                 <div class="text-2xl font-black text-blue-400">{{ selectedArtistStats().best }}</div>
+                 <div class="text-[9px] uppercase font-bold text-white/30 tracking-wider">Лучший балл</div>
+             </div>
+             <div class="p-4 text-center">
+                 <!-- Truncate best track name if too long -->
+                 <div class="text-lg font-bold text-white truncate max-w-[100px] mx-auto leading-8">{{ selectedArtistStats().bestTrack }}</div>
+                 <div class="text-[9px] uppercase font-bold text-white/30 tracking-wider">Лучший трек</div>
+             </div>
+          </div>
+
+          <!-- Track List -->
+          <div class="flex-1 overflow-y-auto p-2 custom-scrollbar bg-black/10">
+              @if (selectedArtistRecords().length === 0) {
+                  <div class="p-10 text-center text-white/20 font-bold uppercase tracking-widest">Нет данных</div>
+              }
+
+              <div class="space-y-2 p-2">
+                  @for (record of selectedArtistRecords(); track record.id; let i = $index) {
+                      <div class="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all animate-in slide-in-from-bottom-2 fade-in duration-500 fill-mode-backwards" 
+                           [style.animation-delay]="i * 50 + 'ms'">
+                          
+                          <div class="flex items-center gap-4">
+                              <div class="w-10 h-10 rounded-lg bg-black/30 flex items-center justify-center text-lg shadow-inner">
+                                  <i [class]="record.icon" class="text-white/70"></i>
+                              </div>
+                              <div>
+                                  <div class="font-bold text-white text-sm">{{ record.title }}</div>
+                                  <div class="text-[10px] text-white/40 font-mono">{{ record.date | date:'short' }}</div>
+                              </div>
+                          </div>
+
+                          <div class="flex flex-col items-end">
+                              <div class="text-xl font-black" [class]="record.score >= record.maxScore * 0.8 ? 'text-yellow-400' : 'text-blue-300'">
+                                  {{ record.score }}
+                              </div>
+                              <div class="text-[9px] font-bold text-white/30">{{ record.percentage | number:'1.0-0' }}%</div>
+                          </div>
+                      </div>
+                  }
+              </div>
+          </div>
+
+       </div>
+    </div>
+  }
+</div>
